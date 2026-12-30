@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- The official legal portal answers over plain HTTP only. The app reads one public page there and sends no user data. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">pravo.gov.ru</domain>
+    </domain-config>
+    <!-- Sber's servers use the Russian national root certificate. It is trusted for these two hosts only, never for other sites. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">api.giga.chat</domain>
+        <domain includeSubdomains="false">ngw.devices.sberbank.ru</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/russian_trusted_root_ca" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

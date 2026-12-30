@@ -1,0 +1,20 @@
+.aidesign-work/serve.*
+.env
+.env.*
+!.env.example
+node_modules/
+.aidesign-work/
+.DS_Store
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+__pycache__/
+.aispa-work/serve.*
+/release/
+/.kotlin/
+/.claude/worktrees/
+# Exam questions without a licence must never come back into the app
+/app/src/main/assets/learn/questions.json
+/app/src/main/assets/learn/pictures/
