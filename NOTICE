@@ -1,0 +1,11 @@
+Помощник ПДД (Pomoshchnik PDD)
+Copyright 2026 Antonfidya
+
+Licensed under the Apache License, Version 2.0, see LICENSE.
+
+Not covered by that license:
+- Road sign pictures in app/src/main/assets/reference/signs come from Wikimedia Commons.
+  Their authors and licenses (public domain, CC0, CC BY, CC BY-SA) are listed in
+  app/src/main/assets/reference/sign-credits.json.
+- Texts of laws and the official appendix with road signs are official documents.
+- app/src/main/res/raw/russian_trusted_root_ca.pem is a public certificate of its issuer.
