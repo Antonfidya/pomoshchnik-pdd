@@ -1,29 +1,50 @@
 package ru.p10.pdd.ui
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import ru.p10.pdd.R
 
 @Composable
 internal fun Scene(page: Page) {
     val (id, description) = when(page) {
         Page.HOME -> R.drawable.home to "Городской перекрёсток с машинами в солнечный день"
-        Page.ASK -> R.drawable.consultant to "Машина у Т-образного перекрёстка на условном плане"
+        Page.ASK -> R.drawable.consultant to "Бирюзовая машина перед Т-образным перекрёстком"
         Page.INSPECTOR -> R.drawable.inspector to "Водитель разговаривает с сотрудником рядом с остановленной машиной"
-        Page.PROFILE -> R.drawable.profile to "Бирюзовый автомобиль на парковке и ключи"
-        Page.GUIDE -> R.drawable.guide to "Пешеходный переход с островком на условной схеме"
+        Page.PROFILE -> R.drawable.profile to "Бирюзовый автомобиль в гараже на закате"
+        Page.GUIDE -> R.drawable.guide to "Пешеход на переходе с островком, машина ждёт"
         Page.SOS -> R.drawable.emergency to "Бирюзовый и оранжевый автомобили столкнулись на перекрёстке"
         else -> return
     }
-    Image(painterResource(id), description, Modifier.fillMaxWidth().aspectRatio(2.8f), contentScale = ContentScale.Crop)
+    Image(painterResource(id), description, Modifier.fillMaxWidth().aspectRatio(SCENE_RATIO).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+}
+
+/** The illustrations are drawn twice as wide as high. */
+internal const val SCENE_RATIO = 2f
+
+/** An illustration from the assets. The place is kept while it loads, so the text below does not jump. */
+@Composable
+internal fun AssetPicture(path: String, description: String?, modifier: Modifier) {
+    val assets = LocalContext.current.assets
+    val image by produceState<ImageBitmap?>(null, path) {
+        value = withContext(Dispatchers.IO) { runCatching { assets.open(path).use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() }
+    }
+    Box(modifier) { image?.let { Image(it, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
 }
 
 @Composable

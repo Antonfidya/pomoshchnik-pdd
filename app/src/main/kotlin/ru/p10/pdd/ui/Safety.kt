@@ -119,7 +119,7 @@ private fun CrashLesson() {
                 .offset(unit*(x-600), unit*(y-300)).width(unit*length).graphicsLayer { rotationZ = angle })
         }
         car(R.drawable.crash_car_amber,655+32*roll,284+380*distance-42*roll,270,-90-6*roll)
-        car(R.drawable.crash_car_teal,485-436*distance+19*roll,348-10*roll,246,-4*roll)
+        car(R.drawable.crash_car_teal,497-436*distance+19*roll,348-10*roll,246,-4*roll)
     }
     Text("Бирюзовая машина касается задней двери оранжевой. Обе останавливаются.")
     OutlinedButton(enabled = !progress.isRunning, onClick = {

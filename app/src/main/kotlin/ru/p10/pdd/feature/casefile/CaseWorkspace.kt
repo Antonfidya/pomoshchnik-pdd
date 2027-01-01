@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -30,6 +32,7 @@ import ru.p10.pdd.core.Fact
 import ru.p10.pdd.core.Participant
 import ru.p10.pdd.data.CaseRepository
 import ru.p10.pdd.data.DraftWriteStatus
+import ru.p10.pdd.ui.AssetPicture
 import java.time.*
 import java.util.UUID
 import java.time.format.DateTimeFormatter
@@ -161,15 +164,15 @@ private fun OpenCase(repository: CaseRepository, id: String, start: CaseSection?
 }
 
 private enum class Section(val title: String, val image: String, val description: String) {
-    SAFETY("Безопасность", "safety", "Остановленные автомобили и видимый просвет у обочины"),
-    CONTEXT("Обстоятельства", "context", "Изгиб дороги, деревья и дорожное окружение"),
-    PARTICIPANTS("Участники", "participants", "Три автомобиля разного цвета и формы"),
-    EVIDENCE("Доказательства", "evidence", "Камера и условные снимки дорожной обстановки"),
-    DIAGRAM("Схема", "diagram", "Объёмный перекрёсток и условная сетка"),
-    NOTICE("Извещение о ДТП", "documents", "Открытый блокнот и карандаш у дорожной разметки"),
-    INSURANCE("Страхование", "insurance", "Автомобиль и две условные страховые карточки"),
-    DOCUMENTS("Документы", "documents", "Открытый блокнот и карандаш у дорожной разметки"),
-    SUMMARY("Сводка и журнал", "summary", "Складная карта рядом с дорогой"),
+    SAFETY("Безопасность", "safety", "Знак аварийной остановки далеко позади машины на обочине, водитель за ограждением"),
+    CONTEXT("Обстоятельства", "context", "Машина на мокрой набережной вечером"),
+    PARTICIPANTS("Участники", "participants", "Бирюзовая и оранжевая машины и белый фургон"),
+    EVIDENCE("Доказательства", "evidence", "Видеорегистратор, снимки дороги и телефон"),
+    DIAGRAM("Схема", "diagram", "Макет перекрёстка с маленькими машинами на столе"),
+    NOTICE("Извещение о ДТП", "documents", "Папка с чистыми листами и ручка на капоте"),
+    INSURANCE("Страхование", "insurance", "Машина под прозрачным защитным куполом"),
+    DOCUMENTS("Документы", "documents", "Папка с чистыми листами и ручка на капоте"),
+    SUMMARY("Сводка и журнал", "summary", "Машина на смотровой площадке над дорогой к морю"),
 }
 
 private typealias DraftChange = ((AccidentDraft) -> AccidentDraft) -> Unit
@@ -616,14 +619,7 @@ private fun Summary(repository: CaseRepository, draft: AccidentDraft) {
 
 @Composable
 private fun SectionArtwork(section: Section) {
-    val assets = LocalContext.current.assets
-    val image by produceState<ImageBitmap?>(null, section) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { assets.open("case/case-" + section.image + ".webp").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
-        }
-    }
-    image?.let {
-        Text("Иллюстрация раздела", style = MaterialTheme.typography.labelMedium)
-        Image(it, "Иллюстрация. " + section.description, Modifier.fillMaxWidth().height(116.dp), contentScale = ContentScale.Crop)
-    }
+    Text("Иллюстрация раздела", style = MaterialTheme.typography.labelMedium)
+    AssetPicture("case/case-${section.image}.webp", "Иллюстрация. " + section.description,
+        Modifier.fillMaxWidth().aspectRatio(2.4f).clip(RoundedCornerShape(16.dp)))
 }

@@ -27,6 +27,12 @@ class LearningTest {
         listOf(QuestionKit("k", "", ids.mapIndexed { index, id -> Question(id, 1, index + 1, id, listOf("да", "нет"), 0) })))
 
     @Test
+    fun everyTopicHasItsCover() {
+        val covers = File("src/main/assets/learn/covers").list().orEmpty().map { "learn/covers/$it" }.toSet()
+        assertEquals(covers, topics.map { it.picture }.toSet())
+    }
+
+    @Test
     fun progressSurvivesRestartAndBrokenFileIsKept() {
         val file = File(folder.root, "learning.json")
         val saved = LearningProgress(category = "C", readTopics = setOf("terms"))

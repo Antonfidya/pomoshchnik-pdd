@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +50,9 @@ import ru.p10.pdd.core.TextbookTopic
 private fun TextbookTopic.words(): List<String> = plainWords((listOf(title, summary) + sections.flatMap { section ->
     listOf(section.title) + section.blocks.flatMap { listOf(it.title, it.text) + it.items }
 }).joinToString(" "))
+
+/** The cover of the topic: it sets the mood, the rules are in the text and the schemes. */
+internal val TextbookTopic.picture: String get() = "learn/covers/$id.webp"
 
 internal fun List<TextbookTopic>.search(query: String): List<TextbookTopic> {
     val terms = searchTerms(query)
@@ -67,6 +73,7 @@ internal fun TopicList(topics: List<TextbookTopic>, read: Set<String>, onOpen: (
         }
         items(found, key = TextbookTopic::id) { topic ->
             OutlinedCard(onClick = { onOpen(topic.id) }, modifier = Modifier.fillMaxWidth()) {
+                AssetPicture(topic.picture, null, Modifier.fillMaxWidth().aspectRatio(3f))
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${topic.order}. ${topic.title}", style = MaterialTheme.typography.titleMedium)
                     Text(topic.summary, style = MaterialTheme.typography.bodyMedium)
@@ -86,7 +93,8 @@ internal fun TopicScreen(topic: TextbookTopic, topics: List<TextbookTopic>, read
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 TextButton(onClick = onClose) { Text("Назад") }
-                Text(topic.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                AssetPicture(topic.picture, null, Modifier.fillMaxWidth().aspectRatio(SCENE_RATIO).clip(RoundedCornerShape(16.dp)))
+                Text(topic.title, Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(topic.summary, Modifier.padding(top = 4.dp))
             }
             topic.sections.forEachIndexed { index, section ->

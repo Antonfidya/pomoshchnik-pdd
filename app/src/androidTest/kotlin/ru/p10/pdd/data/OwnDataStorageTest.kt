@@ -153,7 +153,7 @@ class OwnDataStorageTest {
             DocumentReader.read(context, file("a.docx", byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 0, 0)))
             fail("Broken document was accepted")
         } catch (_: DocumentError) {
-            assertTrue(context.cacheDir.listFiles().orEmpty().none { it.name.endsWith(".pdf") })
+            assertTrue(context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("document") })
         }
     }
 }

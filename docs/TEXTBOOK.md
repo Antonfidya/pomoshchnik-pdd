@@ -2,6 +2,8 @@
 
 Тема — один файл `app/src/main/assets/learn/topics/NN-id.json`, где `NN` — поле `order`. Модель описана в `core/.../Textbook.kt`. Проверка: `python -X utf8 scripts/check_textbook.py`.
 
+Обложка темы — `app/src/main/assets/learn/covers/id.webp`, 1280×640. [Правила для картинок](IMAGES.md)
+
 ## Содержание блоков
 
 - `text` — объяснение. `list` — перечень `items`. `advice` — совет, который не является требованием закона.

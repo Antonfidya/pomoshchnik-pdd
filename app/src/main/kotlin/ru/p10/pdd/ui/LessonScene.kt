@@ -35,6 +35,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -46,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -55,12 +58,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.launch
+import ru.p10.pdd.R
 import androidx.compose.ui.graphics.drawscope.Stroke as Outline
 
 internal val lessonSceneIds: Set<String> = lessonPlans.keys
@@ -117,6 +123,7 @@ private fun MovingPicture(plan: LessonPlan) {
 internal fun LessonPicture(plan: LessonPlan, time: Float, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val ink = remember(colors) { SceneInk(colors) }
+    val sprites = rememberSprites()
     val style = MaterialTheme.typography.labelLarge
     val measurer = rememberTextMeasurer(cacheSize = 24)
     BoxWithConstraints(modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(SCENE_WIDTH / plan.height)
@@ -125,7 +132,7 @@ internal fun LessonPicture(plan: LessonPlan, time: Float, modifier: Modifier = M
         Canvas(Modifier.fillMaxSize()) {
             scale(size.width / SCENE_WIDTH, Offset.Zero) {
                 drawRect(ink.ground, size = Size(SCENE_WIDTH, plan.height))
-                val pen = ScenePen(this, ink, measurer, style, this@Canvas.size.width / SCENE_WIDTH)
+                val pen = ScenePen(sprites, this, ink, measurer, style, this@Canvas.size.width / SCENE_WIDTH)
                 val (plans, still) = plan.marks.partition { it is Mark.Route || it is Mark.Stop }
                 still.forEach { pen.mark(it, time) }
                 if (time == 0f) {
@@ -166,7 +173,29 @@ private class SceneInk(colors: ColorScheme) {
     val pillText = colors.onSurface
 }
 
-private class ScenePen(private val scope: DrawScope, private val ink: SceneInk, private val measurer: TextMeasurer,
+private const val SPRITE_DETAIL = 8f
+
+private class Sprites(private val own: ImageBitmap, private val other: ImageBitmap, private val bus: ImageBitmap, private val tram: ImageBitmap,
+    private val train: ImageBitmap, private val ambulance: ImageBitmap, private val person: ImageBitmap, private val cyclist: ImageBitmap) {
+    fun of(actor: Actor) = when (actor.body) {
+        Body.BUS -> bus
+        Body.TRAM -> tram
+        Body.TRAIN -> train
+        Body.AMBULANCE -> ambulance
+        Body.PERSON -> person
+        Body.CYCLIST -> cyclist
+        else -> if (actor.own) own else other
+    }
+}
+
+@Composable
+private fun rememberSprites(): Sprites {
+    @Composable fun picture(id: Int) = ImageBitmap.imageResource(id)
+    return Sprites(picture(R.drawable.top_car_teal), picture(R.drawable.top_car_amber), picture(R.drawable.top_bus), picture(R.drawable.top_tram),
+        picture(R.drawable.top_train), picture(R.drawable.top_ambulance), picture(R.drawable.top_person), picture(R.drawable.top_cyclist))
+}
+
+private class ScenePen(private val sprites: Sprites, private val scope: DrawScope, private val ink: SceneInk, private val measurer: TextMeasurer,
     private val style: TextStyle, private val unit: Float) {
 
     private fun poly(vararg points: Pair<Float, Float>) = Path().apply {
@@ -256,15 +285,11 @@ private class ScenePen(private val scope: DrawScope, private val ink: SceneInk, 
 
     fun actor(actor: Actor, time: Float) = with(scope) {
         val pose = actor.poseAt(time)
-        val color = paint(actor)
         translate(pose.x, pose.y) {
             rotate(pose.angle, Offset.Zero) {
                 when (actor.body) {
-                    Body.PERSON -> person(color, time * 9)
-                    Body.CYCLIST -> cyclist(color)
                     Body.BARRIER -> barrier(actor.body)
-                    Body.CAR, Body.AMBULANCE -> car(actor, color, time)
-                    else -> long(actor, color, time)
+                    else -> sprite(actor, time)
                 }
             }
         }
@@ -279,17 +304,13 @@ private class ScenePen(private val scope: DrawScope, private val ink: SceneInk, 
             actor.body == Body.PERSON -> if (upright == 90) text(actor.label, pose.x + 34, pose.y, ink.pillText, 10f, pill = ink.pill)
                 else text(actor.label, pose.x, pose.y + 15, ink.pillText, 10f, pill = ink.pill)
             actor.body == Body.CYCLIST -> text(actor.label, pose.x + 46, pose.y + 14, ink.pillText, 10f, pill = ink.pill)
-            actor.body == Body.CAR -> text(actor.label, pose.x - 2 * cos(heading), pose.y - sin(heading), Dark, 10.5f)
+            actor.body == Body.CAR -> text(actor.label, pose.x - 2 * cos(heading), pose.y - sin(heading), Dark, 10f, pill = White.copy(alpha = .9f))
             else -> text(actor.label, pose.x + ahead * cos(heading), pose.y + ahead * sin(heading), Dark,
-                if (actor.body == Body.AMBULANCE) 8.5f else 11f, if (turn > 90) turn - 180 else turn)
+                if (actor.body == Body.AMBULANCE) 8f else 10f, if (turn > 90) turn - 180 else turn, pill = White.copy(alpha = .9f))
         }
     }
 
     private fun DrawScope.lamps(actor: Actor, length: Float, width: Float, time: Float) {
-        for (side in listOf(-1f, 1f)) {
-            drawCircle(Color(0xfffff3b0), 2f, Offset(length / 2 - 2.5f, side * (width / 2 - 3.5f)))
-            drawCircle(Red, 1.6f, Offset(-length / 2 + 2f, side * (width / 2 - 3.5f)))
-        }
         val signal = actor.signalAt(time)
         if (signal == Signal.NONE || (time * 3).toInt() % 2 == 1) return
         for (side in listOf(-1f, 1f)) {
@@ -302,65 +323,19 @@ private class ScenePen(private val scope: DrawScope, private val ink: SceneInk, 
         }
     }
 
-    private fun DrawScope.shell(length: Float, width: Float, color: Color, corner: Float) {
-        val from = Offset(-length / 2, -width / 2)
-        drawRoundRect(color, from, Size(length, width), CornerRadius(corner))
-        drawRoundRect(Dark, from, Size(length, width), CornerRadius(corner), style = Outline(1.3f))
-    }
-
-    private fun DrawScope.car(actor: Actor, color: Color, time: Float) {
-        val l = actor.body.length / 2
-        val w = actor.body.width / 2
-        for (side in listOf(-1f, 1f)) drawLine(Dark, Offset(5.5f, side * w), Offset(4f, side * (w + 2)), 2f)
-        shell(2 * l, 2 * w, color, 6f)
-        val glass = Color(0xff33434a)
-        val front = if (actor.body == Body.AMBULANCE) l - 6 else 12f
-        drawPath(poly(front to -w + 2.5f, front - 4 to -w + 3.5f, front - 4 to w - 3.5f, front to w - 2.5f), glass)
-        if (actor.body == Body.CAR) drawPath(poly(-l + 4 to -w + 3f, -l + 7 to -w + 4f, -l + 7 to w - 4f, -l + 4 to w - 3f), glass)
-        else {
-            for (side in listOf(-1f, 1f)) drawLine(Red, Offset(-l + 2, side * (w - 2)), Offset(l - 11, side * (w - 2)), 2f)
-            val flash = (time * 5).toInt() % 2 == 0
-            drawRect(Blue, Offset(front - 9, -w + 3), Size(4f, 2 * w - 6))
-            if (flash) drawCircle(Blue.copy(alpha = .45f), 9f, Offset(front - 7, 0f))
+    /** A ready picture from above, its front to the right, fitted to the size the plan counts with. */
+    private fun DrawScope.sprite(actor: Actor, time: Float) {
+        val l = actor.body.length * (if (actor.body == Body.PERSON) 2.3f else 1f)
+        val w = actor.body.width * (if (actor.body == Body.CAR || actor.body == Body.AMBULANCE) 1.1f else if (actor.body == Body.CYCLIST || actor.body == Body.PERSON) 1.2f else 1f)
+        val image = sprites.of(actor)
+        val pixels = SPRITE_DETAIL
+        scale(1 / pixels, Offset.Zero) {
+            drawImage(image, dstOffset = IntOffset((-l / 2 * pixels).roundToInt(), (-w / 2 * pixels).roundToInt()),
+                dstSize = IntSize((l * pixels).roundToInt(), (w * pixels).roundToInt()), filterQuality = FilterQuality.Medium)
         }
-        lamps(actor, 2 * l, 2 * w, time)
-    }
-
-    private fun DrawScope.long(actor: Actor, color: Color, time: Float) {
-        val l = actor.body.length / 2
-        val w = actor.body.width / 2
-        val glass = Color(0xff33434a)
-        if (actor.body == Body.BUS) shell(2 * l, 2 * w, color, 4f) else {
-            // Rail vehicles have a pointed nose at both ends.
-            val shape = poly(l to -w + 7, l to w - 7, l - 8 to w, -l + 8 to w, -l to w - 7, -l to -w + 7, -l + 8 to -w, l - 8 to -w)
-            drawPath(shape, color)
-            drawPath(shape, Dark, style = Outline(1.3f))
-        }
-        drawRect(glass, Offset(l - 6, -w + 6), Size(3f, 2 * w - 12))
-        val cars = if (actor.body == Body.BUS) 1 else 2
-        if (cars == 2) drawLine(Dark, Offset(-l / 3, -w), Offset(-l / 3, w), 2f)
-        var x = -l + 9
-        while (x < l - 14) {
-            for (side in listOf(-1f, 1f)) drawLine(glass, Offset(x, side * (w - 2)), Offset(x + 6, side * (w - 2)), 2f)
-            x += 9
-        }
-        lamps(actor, 2 * l, 2 * w, time)
-    }
-
-    private fun DrawScope.person(color: Color, step: Float) {
-        val swing = 3f * sin(step)
-        drawLine(Dark, Offset(-swing, -3f), Offset(swing + 3, -3f), 3.5f, StrokeCap.Round)
-        drawLine(Dark, Offset(swing, 3f), Offset(3 - swing, 3f), 3.5f, StrokeCap.Round)
-        drawOval(color, Offset(-4f, -7.5f), Size(8f, 15f))
-        drawOval(Dark, Offset(-4f, -7.5f), Size(8f, 15f), style = Outline(1.3f))
-        drawCircle(Color(0xff7a4a2a), 3.6f, Offset.Zero)
-    }
-
-    private fun DrawScope.cyclist(color: Color) {
-        drawLine(color, Offset(-14f, 0f), Offset(14f, 0f), 6f, StrokeCap.Round)
-        for (x in listOf(-9f, 9f)) drawLine(Dark, Offset(x - 5, 0f), Offset(x + 5, 0f), 3.4f, StrokeCap.Round)
-        drawLine(color, Offset(6f, -6f), Offset(6f, 6f), 2f, StrokeCap.Round)
-        person(color, 0f)
+        if (actor.body == Body.PERSON || actor.body == Body.CYCLIST) return
+        if (actor.body == Body.AMBULANCE && (time * 5).toInt() % 2 == 0) drawCircle(Blue.copy(alpha = .45f), 9f, Offset.Zero)
+        lamps(actor, actor.body.length, actor.body.width, time)
     }
 
     private fun DrawScope.barrier(body: Body) {

@@ -3,6 +3,9 @@ Copyright 2026 Antonfidya
 
 Licensed under the Apache License, Version 2.0, see LICENSE.
 
+Scenes, topic covers and top-view vehicles and people were generated with AI models through Syntx AI,
+see docs/IMAGES.md. They show no real people, cars or places.
+
 Not covered by that license:
 - Road sign pictures in app/src/main/assets/reference/signs come from Wikimedia Commons.
   Their authors and licenses (public domain, CC0, CC BY, CC BY-SA) are listed in
