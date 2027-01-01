@@ -76,6 +76,33 @@ internal enum class AiProvider(
     ),
 }
 
+/** Как пользователю получить собственный ключ. Последние шаги одинаковы для всех сервисов. */
+internal fun keySteps(provider: AiProvider): List<String> = when (provider) {
+    AiProvider.GIGACHAT -> listOf(
+        "Нажмите «Получить ключ на сайте» и войдите в кабинет Сбера.",
+        "Создайте проект GigaChat API для физического лица.",
+        "В проекте получите «Ключ авторизации» и скопируйте его. Client Secret не подойдёт.",
+    )
+    AiProvider.ZAI, AiProvider.OPENROUTER -> listOf(
+        "Нажмите «Получить ключ на сайте» и войдите или зарегистрируйтесь.",
+        "$CREATE_KEY Для бесплатной модели баланс пополнять не нужно.",
+    )
+    AiProvider.OPENAI, AiProvider.DEEPSEEK, AiProvider.PERPLEXITY -> listOf(
+        "Нажмите «Получить ключ на сайте» и войдите или зарегистрируйтесь.",
+        "Пополните баланс в разделе оплаты (Billing). Без денег на балансе ключ не ответит.",
+        CREATE_KEY,
+    )
+    AiProvider.CUSTOM -> listOf(
+        "Нажмите готовый адрес ниже или впишите адрес и модель своего сервиса.",
+        "Войдите на сайт сервиса. $CREATE_KEY",
+    )
+} + listOf(
+    "Вернитесь сюда и нажмите «Вставить ключ».",
+    "Нажмите «${if (provider == AiProvider.CUSTOM) "Сохранить" else "Сохранить ключ"}», затем «Проверить ключ».",
+)
+
+private const val CREATE_KEY = "Создайте ключ (Create API key) и сразу скопируйте его: второй раз сервис может его не показать."
+
 /** Готовые адреса для «Своего ИИ». */
 internal class AiPreset(val title: String, val address: String, val model: String, val keyPage: String, val note: String)
 

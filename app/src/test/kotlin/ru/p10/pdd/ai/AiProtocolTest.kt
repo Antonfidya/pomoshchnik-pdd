@@ -116,6 +116,16 @@ class AiProtocolTest {
     }
 
     @Test
+    fun everyServiceExplainsHowToGetAnOwnKey() {
+        AiProvider.entries.forEach { provider ->
+            val steps = keySteps(provider)
+            assertTrue(provider.name, steps.size in 4..5)
+            assertTrue("Проверить ключ" in steps.last())
+            assertEquals(provider != AiProvider.CUSTOM, "Получить ключ на сайте" in steps.first())
+        }
+    }
+
+    @Test
     fun ownAddressIsHttpsAndLosesTheKnownEnding() {
         assertEquals("https://example.test/v1", cleanAddress(" https://example.test/v1/chat/completions/ "))
         aiPresets.forEach { assertEquals(it.address, cleanAddress(it.address)); cleanModel(it.model) }

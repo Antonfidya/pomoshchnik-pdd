@@ -1,5 +1,7 @@
 package ru.p10.pdd.ui
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,8 +57,13 @@ import ru.p10.pdd.ai.AiFailure
 import ru.p10.pdd.ai.AiProvider
 import ru.p10.pdd.ai.aiPresets
 import ru.p10.pdd.ai.check
+import ru.p10.pdd.ai.keySteps
 
 private const val KEY_LIMIT = 512
+
+private fun clipboardText(context: Context): String = runCatching {
+    context.getSystemService(ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+}.getOrNull().orEmpty().trim()
 
 @Composable
 internal fun AiSettingsScreen(access: AiAccess, onChanged: () -> Unit, onClose: () -> Unit) {
@@ -72,8 +79,10 @@ internal fun AiSettingsScreen(access: AiAccess, onChanged: () -> Unit, onClose: 
                     Text("Подключение ИИ", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold)
                 }
-                Text("Введите ключ одного из сервисов. Ключ нужен и для бесплатных моделей, начните с Z.ai или OpenRouter. " +
-                    "Ключ хранится на телефоне в зашифрованном виде и уходит только своему сервису.")
+                Text("Выберите один сервис и подключите свой ключ. Ключ — это пароль к вашему аккаунту в сервисе ИИ. Общего ключа " +
+                    "в приложении нет: у каждого водителя свой, с его лимитом и оплатой.")
+                Text("Ключ хранится только на этом телефоне в зашифрованном виде и уходит только своему сервису. Никому его не отправляйте.")
+                Text("Бесплатно можно начать с Z.ai, GigaChat или OpenRouter.")
                 Text("Без ключа тоже можно: задайте вопрос в «Консультанте» и выберите чат DeepSeek, Kimi или Z.ai.")
                 AiProvider.entries.forEach { provider ->
                     key(provider) {
@@ -93,6 +102,7 @@ internal fun AiSettingsScreen(access: AiAccess, onChanged: () -> Unit, onClose: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProviderCard(provider: AiProvider, access: AiAccess, open: Boolean, onToggle: () -> Unit, onChanged: () -> Unit) {
+    val context = LocalContext.current
     val settings = access.settings
     val scope = rememberCoroutineScope()
     val saved = provider in access.configured
@@ -100,6 +110,7 @@ private fun ProviderCard(provider: AiProvider, access: AiAccess, open: Boolean, 
     var draft by remember { mutableStateOf("") }
     var model by remember { mutableStateOf(settings.model(provider)) }
     var address by rememberSaveable { mutableStateOf(settings.address) }
+    var steps by rememberSaveable { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
@@ -139,6 +150,15 @@ private fun ProviderCard(provider: AiProvider, access: AiAccess, open: Boolean, 
         if (!open) return@OutlinedCard
         Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(provider.note)
+            if (!saved || steps) {
+                Text("Как подключить", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+                keySteps(provider).forEachIndexed { index, step ->
+                    Row(Modifier.semantics(mergeDescendants = true) {}) {
+                        Text("${index + 1}.", Modifier.padding(end = 8.dp))
+                        Text(step)
+                    }
+                }
+            } else TextButton(onClick = { steps = true }) { Text("Как получить новый ключ") }
             val custom = provider == AiProvider.CUSTOM
             if (custom) {
                 Text("Готовые адреса", style = MaterialTheme.typography.titleSmall)
@@ -163,6 +183,13 @@ private fun ProviderCard(provider: AiProvider, access: AiAccess, open: Boolean, 
                 enabled = !busy, label = { Text((if (saved) "Новый ключ " else "Ключ ") + if (provider == AiProvider.CUSTOM) "сервиса" else provider.title) },
                 singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
+            // The clipboard is read only on this tap.
+            OutlinedButton(enabled = !busy, onClick = {
+                val copied = clipboardText(context)
+                failed = copied.isEmpty()
+                draft = copied.take(KEY_LIMIT)
+                message = if (failed) "Сначала скопируйте ключ на сайте сервиса." else "Ключ вставлен. Теперь сохраните его."
+            }) { Text("Вставить ключ") }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !busy, onClick = {
                     attempt("Сохранено. Нажмите «Проверить ключ», чтобы убедиться, что он работает.") {
@@ -177,7 +204,7 @@ private fun ProviderCard(provider: AiProvider, access: AiAccess, open: Boolean, 
                     // The check uses the saved values, so changed fields are saved first.
                     val current = !custom || address == settings.address && model == settings.model(provider)
                     OutlinedButton(enabled = !busy && current, onClick = {
-                        attempt("Ключ работает.") { settings.check(provider) }
+                        attempt("Ключ работает. Можно задавать вопросы в «Консультанте».") { settings.check(provider) }
                     }) { Text(if (busy) "Проверяем…" else "Проверить ключ") }
                     TextButton(enabled = !busy, onClick = {
                         attempt("Ключ удалён с телефона.") {

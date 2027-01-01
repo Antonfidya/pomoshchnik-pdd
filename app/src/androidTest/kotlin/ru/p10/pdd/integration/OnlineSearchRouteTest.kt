@@ -1,5 +1,7 @@
 package ru.p10.pdd.integration
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
@@ -148,7 +150,14 @@ class OnlineSearchRouteTest {
         compose.onNodeWithText("Профиль").performClick()
         compose.tap("Подключение ИИ")
         compose.onNodeWithTag("ai.settings").assertIsDisplayed()
-        compose.onNode(hasText("Ключ Z.ai") and hasSetTextAction()).performScrollTo().performTextReplacement(SYNTHETIC_KEY)
+        compose.onNodeWithText("Как подключить").assertExists()
+        compose.onNode(hasText("Ключ Z.ai") and hasSetTextAction()).assertExists()
+        compose.runOnIdle {
+            compose.activity.getSystemService(ClipboardManager::class.java)
+                .setPrimaryClip(ClipData.newPlainText("", "$SYNTHETIC_KEY\n"))
+        }
+        compose.tap("Вставить ключ")
+        compose.onNodeWithText("Ключ вставлен. Теперь сохраните его.").assertExists()
         val shown = compose.onNodeWithTag("ai.key.ZAI").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
         assertEquals("•".repeat(SYNTHETIC_KEY.length), shown)
         compose.tap("Сохранить ключ")
@@ -156,6 +165,8 @@ class OnlineSearchRouteTest {
         assertEquals("", compose.onNodeWithTag("ai.key.ZAI").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
         compose.onNodeWithText(SYNTHETIC_KEY).assertDoesNotExist()
         compose.onNodeWithText("Проверить ключ").assertExists()
+        compose.onNodeWithText("Как подключить").assertDoesNotExist()
+        compose.onNodeWithText("Как получить новый ключ").assertExists()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithTag("ai.settings").assertDoesNotExist()
         compose.onNodeWithText("Подключено: Z.ai").assertExists()
